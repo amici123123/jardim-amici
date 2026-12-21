@@ -128,6 +128,10 @@ a.btn{text-decoration:none}
 .fld select,.fld textarea{border:0;border-radius:14px;background:var(--surface);box-shadow:inset 0 0 0 1.5px var(--line);font:inherit;font-size:1.1rem;font-weight:500;color:var(--ink);padding:0 14px}
 .fld select{min-height:56px}.fld textarea{min-height:92px;padding:12px 16px;resize:none}
 .fld.bad select,.fld.bad textarea{box-shadow:inset 0 0 0 3px var(--wine)}
+.fld.chk{flex-direction:row;flex-wrap:wrap;align-items:flex-start;gap:12px;font-weight:600;font-size:.95rem}
+.fld.chk input{width:28px;height:28px;flex:none;accent-color:var(--wine)}
+.fld.chk>span:not(.err){flex:1;min-width:0}
+.fld.chk .err{flex-basis:100%}
 @media (max-width:640px){
 .body{flex-direction:column}
 #rail{width:auto;flex-direction:row;overflow-x:auto;overflow-y:hidden;padding:8px;border-right:0;border-bottom:1px solid var(--line)}
@@ -189,7 +193,7 @@ const I=Object.fromEntries(D.items.map(i=>[i.id,i]));
 const C=Object.fromEntries(D.cats.map(c=>[c.id,c]));
 const src=i=>D.imgs[i.img];
 /* CONFIGURAÇÃO DA LOJA: preencha antes de usar */
-const CFG={whats:'5551997463243',pixChave:'+5551997463243',pixNome:'Jardim Amici Floricultura',pixCidade:'Nova Santa Rita',sinal:20,minMin:40,
+const CFG={whats:'5551997463243',pixChave:'+5551997463243',pixNome:'Jardim Amici Floricultura',pixCidade:'Nova Santa Rita',sinal:20,minMin:40,sheet:'https://script.google.com/macros/s/AKfycbxgqomBuBh9MwgqRcst99rcyIfQyqzuWQdOldJQzHTcE3FttnVAjRQlIQqC4rjiv44H/exec',token:'Rafa123@',
  end:'Rua Juvenal Machado, 148, Centro, Nova Santa Rita',
  horario:'Atendemos de segunda a sexta, das 09:00 às 13:00 e das 13:30 às 18:30. Aos sábados, das 09:00 às 13:00 e das 13:30 às 17:00.'};
 const SORTS=['Ordem do catálogo','Menor preço','Maior preço'];
@@ -278,7 +282,7 @@ function renderCad(){const c=S.cad,t=c.tipo,ent=t==='entrega';
   if(c.cid==='outra')h+=fld('cidade','Cidade')+fld('bairro','Bairro');
   if(c.cid)h+=fld('rua','Rua')+`<div class='two'>`+fld('num','Número',"inputmode='numeric'",'s')+fld('compl','Complemento ou referência (opcional)')+`</div>`+feeBlock(c);}
  h+=area('recado','Recado para o cartão cortesia (opcional)')+`<div id='f-assin'><div style='font-weight:700;margin-bottom:8px'>Se houver recado, como assinamos o cartão?</div><div class='chips'><button class='chip${c.assin==='nome'?' sel':''}' data-a='assin' data-v='nome'>Com o meu nome</button><button class='chip${c.assin==='anonimo'?' sel':''}' data-a='assin' data-v='anonimo'>Anônimo</button></div><span class='err'></span></div>`;
- h+=`<div id='sched'></div><div class='note'>Seus dados não ficam guardados no site: só vão na mensagem que você enviar para a loja.</div></div>`;
+ h+=`<div id='sched'></div><label class='fld chk' id='f-lgpd'><input type='checkbox' id='i-lgpd' data-f='lgpd'${S.cad.lgpd?' checked':''}><span>Concordo que a Jardim Amici guarde meus dados (nome, telefone e, na entrega, CPF e endereço) para processar meu pedido.</span><span class='err'></span></label><div class='note'>Usamos seus dados só para atender este pedido. Eles ficam guardados pela loja, com acesso restrito à equipe.</div></div>`;
  $('#cadbody').innerHTML=h;renderSched();}
 function renderSched(){const ds=days(),c=S.cad,ent=c.tipo==='entrega';
  if(!ds.find(x=>x.k===c.dia)){c.dia=ds[0]&&ds[0].k;c.hora=null;}
@@ -297,7 +301,8 @@ function validCad(){const c=S.cad,E={},ent=c.tipo==='entrega',b=BAIRROS[c.bairro
   if(c.cid==='nsr'&&b&&!needCar()&&!c.veic)E.veic='Escolha moto ou carro.';}
  if((c.recado||'').trim()&&!c.assin)E.assin='Escolha como assinar o cartão.';
  if(c.hora==null||!c.dia||!slots(new Date(c.dia+'T00:00')).includes(c.hora))E.hora='Escolha um horário disponível.';
- for(const k of ['tipo','nome','cpf','tel','recebe','cid','cidade','bairro','rua','num','veic','assin','hora']){const w=$('#f-'+k);if(!w)continue;w.classList.toggle('bad',!!E[k]);const er=w.querySelector('.err');if(er)er.textContent=E[k]||'';}
+ if(!c.lgpd)E.lgpd='Marque a caixa para continuar.';
+ for(const k of ['tipo','nome','cpf','tel','recebe','cid','cidade','bairro','rua','num','veic','assin','hora','lgpd']){const w=$('#f-'+k);if(!w)continue;w.classList.toggle('bad',!!E[k]);const er=w.querySelector('.err');if(er)er.textContent=E[k]||'';}
  const f=Object.keys(E)[0];if(f){const w=$('#f-'+f),i=w.querySelector('input,select,textarea');if(i)i.focus();else w.scrollIntoView({block:'center'});}return !f;}
 const sinalV=()=>Math.round(grand()*CFG.sinal)/100;
 function payInfo(){const T=grand();
@@ -324,7 +329,9 @@ function renderPay(){const T=grand(),s=sinalV(),p=payInfo(),c=S.cad,ent=c.tipo==
  $('#paybody').innerHTML=h;
  $('#payfoot').innerHTML=(freteV()?`<div class='tot'><span>Entrega</span><span>${brl(freteV())}</span></div>`:'')+`<div class='tot'><span>Total do pedido</span><b>${brl(T)}</b></div><a class='btn' id='wa' data-a='sent' target='_blank' rel='noopener'>Enviar pedido pelo WhatsApp</a>`;
  $('#wa').href=waLink();}
-document.addEventListener('input',e=>{const f=e.target.dataset&&e.target.dataset.f;if(!f)return;let v=e.target.value;if(f==='cpf')v=e.target.value=maskCpf(v);if(f==='tel')v=e.target.value=maskTel(v);S.cad[f]=v;const w=$('#f-'+f);w.classList.remove('bad');w.querySelector('.err').textContent='';if(e.target.tagName==='SELECT')renderCad();});
+document.addEventListener('input',e=>{const f=e.target.dataset&&e.target.dataset.f;if(!f)return;let v=e.target.type==='checkbox'?e.target.checked:e.target.value;if(f==='cpf')v=e.target.value=maskCpf(v);if(f==='tel')v=e.target.value=maskTel(v);S.cad[f]=v;const w=$('#f-'+f);w.classList.remove('bad');w.querySelector('.err').textContent='';if(e.target.tagName==='SELECT')renderCad();});
+function saveOrder(x){if(!CFG.sheet)return;try{fetch(CFG.sheet,{method:'POST',mode:'no-cors',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(Object.assign({token:CFG.token,quando:new Date().toISOString()},x))}).catch(()=>{});}catch(e){}}
+function saveRemote(p){const c=S.cad,ent=c.tipo==='entrega',rec=(c.recado||'').trim();saveOrder({pedido:S.num,origem:'casa',tipo:ent?'Entrega':'Retirada',nome:c.nome,cpf:ent?c.cpf:'',telefone:c.tel,recebe:ent?c.recebe:'',endereco:ent?`${c.rua}, ${c.num}${c.compl?' - '+c.compl:''}, ${c.bairro}, ${c.cidade}`:'',dataHora:whenTxt(),itens:lines().map(({it,q})=>`${q}x ${it.name} (${C[it.cat].name})`).join('; '),entrega:freteV(),total:grand(),pagamento:p.txt,recado:rec,assinatura:rec?(c.assin==='nome'?c.nome:'Anônimo'):'',consentimento:'Sim'});}
 const A={
  start(){S.mode=location.hash==='#loja'?'loja':'entrega';show('menu');renderRail();renderGrid();renderBar();},
  home(){reset();},
@@ -344,7 +351,7 @@ const A={
  finish(){
   if(S.mode==='entrega'){renderCad();show('cad');return;}
   const n=count(),t=total();
-  const code=orderCode();$('#onum').className='num code';$('#onum').textContent=code;S.lastTotal=t;$('#dpix').innerHTML=`<button class='btn alt' data-a='dpix'>Pagar agora pelo Pix</button>`;
+  const code=orderCode();$('#onum').className='num code';$('#onum').textContent=code;S.lastTotal=t;saveOrder({pedido:code,origem:'loja',tipo:'Balcão',itens:lines().map(({it,q})=>`${q}x ${it.name} (${C[it.cat].name})`).join('; '),total:t});$('#dpix').innerHTML=`<button class='btn alt' data-a='dpix'>Pagar agora pelo Pix</button>`;
   $('#osum').textContent=`${plural(n)}, total de ${brl(t)}`;
   $('#dmsg').textContent='Mostre este código à nossa equipe e pague no balcão, ou pague agora pelo Pix.';const w2=$('#wa2');w2.href='https://wa.me/?text='+encodeURIComponent('Pedido Jardim Amici: '+code);w2.textContent='Enviar código pelo WhatsApp';w2.hidden=false;S.cart={};show('done');
  },
@@ -358,7 +365,7 @@ const A={
  copy(){const t=$('#pixcode');if(!t)return;t.focus();t.select();let ok=false;try{ok=document.execCommand('copy')}catch(e){}try{navigator.clipboard.writeText(t.value);ok=true}catch(e){}toast(ok?'Código Pix copiado':'Segure o texto para copiar');},
  cadnext(){if(!validCad())return;S.num=String(Math.floor(100+Math.random()*900));S.pay='pix';renderPay();show('pay');},
  backcad(){show('cad');},
- sent(){const n=count(),t=grand(),p=payInfo(),h=waLink();$('#dpix').innerHTML='';$('#onum').className='num';$('#onum').textContent=S.num;$('#osum').textContent=`${plural(n)}, total de ${brl(t)}`;$('#dmsg').textContent='Mande o pedido na conversa do WhatsApp'+(p.pix?' e anexe o comprovante do Pix':'')+'. A loja confirma por lá.';const a=$('#wa2');a.href=h;a.textContent='Abrir o WhatsApp de novo';a.hidden=false;S.cart={};show('done');},
+ sent(){const n=count(),t=grand(),p=payInfo(),h=waLink();saveRemote(p);$('#dpix').innerHTML='';$('#onum').className='num';$('#onum').textContent=S.num;$('#osum').textContent=`${plural(n)}, total de ${brl(t)}`;$('#dmsg').textContent='Mande o pedido na conversa do WhatsApp'+(p.pix?' e anexe o comprovante do Pix':'')+'. A loja confirma por lá.';const a=$('#wa2');a.href=h;a.textContent='Abrir o WhatsApp de novo';a.hidden=false;S.cart={};show('done');},
  dpix(){const T=S.lastTotal,code=pixCode(T),u=qrUrl(code);$('#dpix').innerHTML=`<div class='pixbox'><div>Valor a pagar agora</div><div class='big'>${brl(T)}</div>`+(u?`<img src='${u}' alt='QR Code Pix'>`:'')+`<textarea id='pixcode' readonly>${code}</textarea><button class='btn alt' data-a='copy'>Copiar código Pix</button><div class='note'>Depois de pagar, mostre o comprovante à nossa equipe.</div></div>`;},
  conf(){const r=decode($('#ccode').value),o=$('#cres');if(!r){o.innerHTML=`<div class='note'>Código não reconhecido. Confira se digitou tudo, inclusive o final depois do ponto.</div>`;return}
   const t=r.reduce((a,l)=>a+l.q*l.it.price,0);
