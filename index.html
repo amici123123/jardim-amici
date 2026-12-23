@@ -154,6 +154,7 @@ main{padding:12px 12px 18px}
 .veil .eq{color:#fff;opacity:.85;font-size:.95rem;margin-top:14px}
 .veil .btn[disabled]{opacity:.6}
 #off{font-size:.95rem;background:rgba(0,0,0,.35);padding:8px 14px;border-radius:12px;max-width:36ch}
+.warn{background:var(--rose);color:var(--ink);border-radius:14px;padding:12px 14px;margin-bottom:12px;box-shadow:inset 0 0 0 2px var(--wine);line-height:1.4}
 </style>
 </head>
 <body>
@@ -208,7 +209,7 @@ const NL=String.fromCharCode(10);
 const CFG={sheet:'https://script.google.com/macros/s/AKfycbxgqomBuBh9MwgqRcst99rcyIfQyqzuWQdOldJQzHTcE3FttnVAjRQlIQqC4rjiv44H/exec',token:'Rafa123@',pixChave:'+5551997463243',pixNome:'Jardim Amici Floricultura',pixCidade:'Nova Santa Rita'};
 const H5='09:00-12:30, 13:30-18:00';
 /* Valores padrão; o painel da equipe sobrescreve tudo isto */
-const CF0={loja:'Jardim Amici',boasVindas:'Escolha seu buquê pela foto, direto na tela.',whats:'5551997463243',sinal:20,minMin:40,passo:30,
+const CF0={loja:'Jardim Amici',boasVindas:'Escolha seu buquê pela foto, direto na tela.',whats:'5551997463243',sinal:20,minMin:40,passo:30,diasMax:2,parcelaMin:50,parcelasMax:12,
  end:'Rua Juvenal Machado, 148, Centro, Nova Santa Rita',
  horario:'Atendemos de segunda a sexta, das 09:00 às 13:00 e das 13:30 às 18:30. Aos sábados, das 09:00 às 13:00 e das 13:30 às 17:00. Entregas aos sábados até as 16:00.',
  avisoPers:'Pedidos personalizados, fora do catálogo, precisam de 1 dia ou meio turno de antecedência, conforme a demanda: combine pelo WhatsApp.',
@@ -219,7 +220,7 @@ const CF0={loja:'Jardim Amici',boasVindas:'Escolha seu buquê pela foto, direto 
  horEnt_1:H5,horEnt_2:H5,horEnt_3:H5,horEnt_4:H5,horEnt_5:H5,horEnt_6:'09:00-12:30, 13:30-16:00'};
 let DB={secoes:[],produtos:[],entrega:[]},CF=Object.assign({},CF0),I={},C={},K={};
 const SORTS=['Ordem do catálogo','Menor preço','Maior preço'];
-let S={cat:'',sort:0,cart:{},open:null,qty:1,idle:0,mode:'entrega',pay:'pix',cad:{},num:'',busy:null,busyOk:null,busyLoading:false,off:false,lastTotal:0};
+let S={cat:'',sort:0,cart:{},open:null,qty:1,idle:0,mode:'entrega',pay:'pix',cad:{},num:'',busy:null,busyOk:null,busyLoading:false,off:false,lastTotal:0,sid:(Math.random().toString(36)+'0000000000').slice(2,12)};
 
 const pic=r=>{r=String(r||'');return r.indexOf('emb:')===0?FB.imgs[+r.slice(4)]:r};
 const ph=t=>`<span class='ph'>${ex(String(t||'?').charAt(0))}</span>`;
@@ -227,7 +228,7 @@ const secs=()=>DB.secoes.filter(s=>s.ativo!==false);
 function aplicar(d){
  DB={secoes:d.secoes||[],produtos:d.produtos||[],entrega:d.entrega||[]};
  CF=Object.assign({},CF0,d.config||{});
- ['sinal','minMin','passo'].forEach(k=>{CF[k]=Number(CF[k])||CF0[k]});
+ ['sinal','minMin','passo','diasMax','parcelaMin','parcelasMax'].forEach(k=>{CF[k]=Number(CF[k])||CF0[k]});
  CF.pausa=CF.pausa===true||/^(true|sim)$/i.test(String(CF.pausa));
  I=Object.fromEntries(DB.produtos.map(i=>[i.id,i]));
  C=Object.fromEntries(DB.secoes.map(c=>[c.id,c]));
@@ -285,7 +286,7 @@ function renderCart(){
  $('#cfoot').innerHTML=L.length?`<div class="tot"><span>Total (${plural(count())})</span><b>${brl(total())}</b></div><button class="btn" data-a="finish">Finalizar pedido</button>`:'';
 }
 function add(id,q){S.cart[id]=(S.cart[id]||0)+q;}
-function reset(){S.cart={};S.open=null;S.sort=0;S.cad={};S.pay='pix';show('welcome');renderModal();}
+function reset(){S.sid=(Math.random().toString(36)+'0000000000').slice(2,12);S.busy=null;S.cart={};S.open=null;S.sort=0;S.cad={};S.pay='pix';show('welcome');renderModal();}
 function toast(t){let e=document.createElement('div');e.textContent=t;e.style.cssText='position:absolute;left:50%;bottom:110px;transform:translateX(-50%);background:var(--ok);color:#fff;padding:12px 22px;border-radius:999px;font-weight:700;z-index:9';$('#app').appendChild(e);setTimeout(()=>e.remove(),1100);}
 
 /* ---------- Pix ---------- */
@@ -306,10 +307,11 @@ const dkey=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+Str
 function janelas(s){return String(s||'').split(',').map(v=>v.trim().match(/^(\d{1,2}):(\d{2})\s*-\s*(\d{1,2}):(\d{2})$/)).filter(Boolean).map(m=>[+m[1]*60+ +m[2],+m[3]*60+ +m[4]]);}
 function slots(d,ent){const out=[],min=Date.now()+CF.minMin*60000;
  for(const[a,b]of janelas(CF[(ent?'horEnt_':'horRet_')+d.getDay()]))for(let m=a;m<=b;m+=CF.passo)if(new Date(d.getFullYear(),d.getMonth(),d.getDate(),0,m).getTime()>=min)out.push(m);return out;}
-function days(ent){const r=[],t=new Date();for(let i=0;r.length<6&&i<21;i++){const d=new Date(t.getFullYear(),t.getMonth(),t.getDate()+i);if(slots(d,ent).length)r.push({d,k:dkey(d),l:i===0?'Hoje':i===1?'Amanhã':d.toLocaleDateString('pt-BR',{weekday:'short',day:'2-digit',month:'2-digit'})});}return r;}
+function days(ent){const r=[],t=new Date();for(let i=0;i<=CF.diasMax;i++){const d=new Date(t.getFullYear(),t.getMonth(),t.getDate()+i);if(slots(d,ent).length)r.push({d,k:dkey(d),l:i===0?'Hoje':i===1?'Amanhã':d.toLocaleDateString('pt-BR',{weekday:'short',day:'2-digit',month:'2-digit'})});}return r;}
 const whenTxt=()=>`${S.cad.dia.slice(8)}/${S.cad.dia.slice(5,7)} às ${hh(S.cad.hora)}`;
 const slotKey=()=>S.cad.dia+' '+hh(S.cad.hora);
-function getBusy(){if(!CFG.sheet)return Promise.resolve(null);return fetch(CFG.sheet+'?acao=ocupados&token='+encodeURIComponent(CFG.token)).then(r=>r.json()).then(d=>Array.isArray(d.ocupados)?d.ocupados:null).catch(()=>null);}
+function getBusy(){if(!CFG.sheet)return Promise.resolve(null);return fetch(CFG.sheet+'?acao=ocupados&token='+encodeURIComponent(CFG.token)+'&id='+S.sid).then(r=>r.json()).then(d=>Array.isArray(d.ocupados)?d.ocupados:null).catch(()=>null);}
+function reservar(){return fetch(CFG.sheet+'?acao=reservar&token='+encodeURIComponent(CFG.token)+'&id='+S.sid+'&chave='+encodeURIComponent(slotKey())).then(r=>r.json()).catch(()=>null);}
 function loadBusy(){if(!CFG.sheet)return;S.busyLoading=true;if(!$('#cad').hidden)renderSched();getBusy().then(l=>{S.busyLoading=false;S.busyOk=!!l;if(l)S.busy=l;if(!$('#cad').hidden)renderSched();});}
 
 /* ---------- entrega: cidades, bairros e taxas ---------- */
@@ -343,16 +345,15 @@ function feeBlock(c){
 function renderCad(){const c=S.cad,t=c.tipo,ent=t==='entrega';
  const rc=(k,ti,d)=>`<button class='opt${t===k?' on':''}' data-a='tipo' data-v='${k}'><b>${ti}</b><span>${ex(d)}</span></button>`;
  let h=`<div class='form'><div id='f-tipo'><div style='font-weight:700;margin-bottom:8px'>Como você quer receber?</div>`+rc('retirada','Retirar na loja',CF.end)+rc('entrega','Receber em casa','Escolha a cidade e o bairro para ver o valor da entrega.')+`<span class='err'></span></div>`;
- h+=fld('nome','Seu nome completo',"autocomplete='name'")+(ent?fld('cpf','CPF',"inputmode='numeric' autocomplete='off' placeholder='000.000.000-00'"):'')+fld('tel','Telefone com DDD',"type='tel' inputmode='tel' autocomplete='tel'");
+ h+=`<div class='sec'>Seu cadastro</div>`+fld('nome','Nome completo',"autocomplete='name'")+fld('cpf','CPF',"inputmode='numeric' autocomplete='off' placeholder='000.000.000-00'")+fld('tel','Telefone com DDD',"type='tel' inputmode='tel' autocomplete='tel'")+fld('cadrua','Endereço (rua e número)',"autocomplete='street-address'")+`<div class='two'>`+fld('cadbairro','Bairro')+fld('cadcidade','Cidade')+`</div>`;
  if(ent){
-  h+=`<div class='sec'>Seu endereço (cadastro)</div>`+fld('cadrua','Rua e número',"autocomplete='street-address'")+`<div class='two'>`+fld('cadbairro','Bairro')+fld('cadcidade','Cidade')+`</div>`;
   h+=`<div class='sec'>Dados da entrega</div>`+fld('recebe','Nome de quem vai receber a entrega');
   h+=`<div id='f-cid'><div style='font-weight:700;margin-bottom:8px'>Cidade da entrega</div><div class='chips'>${cities().map(n=>`<button class='chip${c.cid===n?' sel':''}' data-a='cid' data-v='${ex(n)}'>${ex(n)}</button>`).join('')}<button class='chip${c.cid==='outra'?' sel':''}' data-a='cid' data-v='outra'>Outra cidade</button></div><span class='err'></span></div>`;
   if(c.cid&&c.cid!=='outra')h+=sel('bairro','Bairro',bairros(c.cid).map(r=>r.bairro));
   if(c.cid==='outra')h+=fld('cidade','Cidade')+fld('bairro','Bairro');
   if(c.cid)h+=fld('rua','Rua')+`<div class='two'>`+fld('num','Número',"inputmode='numeric'",'s')+fld('compl','Complemento ou referência (opcional)')+`</div>`+feeBlock(c);}
  h+=area('recado','Recado para o cartão cortesia (opcional)')+`<div id='f-assin'><div style='font-weight:700;margin-bottom:8px'>Se houver recado, como assinamos o cartão?</div><div class='chips'><button class='chip${c.assin==='nome'?' sel':''}' data-a='assin' data-v='nome'>Com o meu nome</button><button class='chip${c.assin==='anonimo'?' sel':''}' data-a='assin' data-v='anonimo'>Anônimo</button></div><span class='err'></span></div>`;
- h+=`<div id='sched'></div><label class='fld chk' id='f-lgpd'><input type='checkbox' id='i-lgpd' data-f='lgpd'${c.lgpd?' checked':''}><span>Concordo que a ${ex(CF.loja)} guarde meus dados (nome, telefone e, na entrega, CPF e endereços) para processar meu pedido.</span><span class='err'></span></label><div class='note'>Usamos seus dados só para atender este pedido. Eles ficam guardados pela loja, com acesso restrito à equipe.</div></div>`;
+ h+=`<div id='sched'></div><label class='fld chk' id='f-lgpd'><input type='checkbox' id='i-lgpd' data-f='lgpd'${c.lgpd?' checked':''}><span>Concordo que a ${ex(CF.loja)} guarde meus dados (nome, telefone, CPF e endereços) para processar meu pedido.</span><span class='err'></span></label><div class='note'>Usamos seus dados só para atender este pedido. Eles ficam guardados pela loja, com acesso restrito à equipe.</div></div>`;
  $('#cadbody').innerHTML=h;renderSched();}
 function renderSched(){const c=S.cad,ent=c.tipo==='entrega',ds=days(ent);
  if(!ds.find(v=>v.k===c.dia)){c.dia=ds[0]&&ds[0].k;c.hora=null;}
@@ -364,16 +365,16 @@ function renderSched(){const c=S.cad,ent=c.tipo==='entrega',ds=days(ent);
  $('#sched').innerHTML=`<div id='f-hora'><div style='font-weight:700;margin:6px 0 8px'>${ent?'Dia e horário da entrega':'Dia e horário da retirada'}</div><div class='chips'>`+ds.map(v=>`<button class='chip${v.k===c.dia?' sel':''}' data-a='dia' data-v='${v.k}'>${v.l}</button>`).join('')+`</div><div class='chips'>`+free.map(m=>`<button class='chip${m===c.hora?' sel':''}' data-a='hora' data-v='${m}'>${hh(m)}</button>`).join('')+`</div>`
  +(ent&&sl.length&&!free.length?`<div class='note'>Todos os horários de entrega deste dia já foram reservados. Escolha outro dia.</div>`:'')
  +(ent?(S.busyLoading?`<div class='note'>Conferindo a agenda de entregas...</div>`:S.busyOk===false?`<div class='note'>Não foi possível conferir a agenda agora. A loja confirma o horário pelo WhatsApp.</div>`:`<div class='note'>Só fazemos uma entrega por horário. Os horários já reservados não aparecem na lista.</div>`):'')
- +`<span class='err'></span></div><div class='note'>Precisamos de pelo menos ${CF.minMin} minutos para montar e liberar o pedido. ${ex(CF.avisoPers)} ${ex(CF.horario)}</div>`;}
+ +`<span class='err'></span></div><div class='note'>Você pode agendar até ${CF.diasMax} dias à frente. Precisamos de pelo menos ${CF.minMin} minutos para montar e liberar o pedido. ${ex(CF.avisoPers)} ${ex(CF.horario)}</div>`;}
 function validCad(){const c=S.cad,E={},ent=c.tipo==='entrega',b=bRow(c);
  if(!c.tipo)E.tipo='Escolha retirar na loja ou receber em casa.';
  if((c.nome||'').trim().split(' ').filter(Boolean).length<2)E.nome='Digite nome e sobrenome.';
- if(ent&&!cpfOk(c.cpf))E.cpf='CPF inválido. Confira os números.';
+ if(!cpfOk(c.cpf))E.cpf='CPF inválido. Confira os números.';
  if(onlyD(c.tel).length<10)E.tel='Digite o telefone com DDD.';
+ if(!(c.cadrua||'').trim())E.cadrua='Informe a rua e o número do seu endereço.';
+ if(!(c.cadbairro||'').trim())E.cadbairro='Informe o bairro.';
+ if(!(c.cadcidade||'').trim())E.cadcidade='Informe a cidade.';
  if(ent){
-  if(!(c.cadrua||'').trim())E.cadrua='Informe a rua e o número do seu endereço.';
-  if(!(c.cadbairro||'').trim())E.cadbairro='Informe o bairro.';
-  if(!(c.cadcidade||'').trim())E.cadcidade='Informe a cidade.';
   if(!(c.recebe||'').trim())E.recebe='Informe quem vai receber.';
   if(!c.cid)E.cid='Escolha a cidade da entrega.';
   else if(c.cid!=='outra'){if(!b)E.bairro='Escolha o bairro.';}
@@ -391,23 +392,25 @@ const sinalV=()=>Math.round(grand()*CF.sinal)/100;
 function payInfo(){const T=grand();
  if(S.pay==='pix')return{now:T,pix:true,txt:`Pix, valor total de ${brl(T)}`};
  if(S.pay==='loja'){const s=sinalV();return{now:s,pix:true,txt:`Pagar na loja. Sinal de ${CF.sinal}% por Pix: ${brl(s)}. Restante na retirada: ${brl(T-s)}`}}
- return{now:0,pix:false,txt:'Cartão. Aguardo o link de pagamento'};}
+ return{now:0,pix:false,txt:'Cartão de crédito (parcela mínima '+brl(CF.parcelaMin)+'). Aguardo o link de pagamento'};}
 function waLink(){const p=payInfo(),c=S.cad,ent=c.tipo==='entrega',b=bRow(c);
  const items=lines().map(({it,q})=>`${q}x ${it.nome} (${(C[it.secao]||{}).nome}) - ${brl(q*it.preco)}`).join(NL);
  const end=`${c.rua}, ${c.num}${c.compl?' - '+c.compl:''}, ${c.bairro}, ${c.cidade}`;
  let fr='';if(ent)fr=c.cid==='outra'?`${NL}*Entrega:* valor a combinar (carro ou Uber Flash)`:`${NL}*Entrega (${veiculo()}):* ${brl(freteV())}${b&&b.aberto?' (a partir de; pode ter acréscimo conforme a região do bairro)':''}`;
  const rec=(c.recado||'').trim(),card=rec?`${NL}*Recado do cartão:* ${rec}${NL}*Assinatura:* ${c.assin==='nome'?c.nome:'Anônimo'}`:'';
- const msg=`*Pedido nº ${S.num} - ${CF.loja}*${NL}${NL}${items}${NL}${fr}${NL}*Total:* ${brl(grand())}${NL}*Pagamento:* ${p.txt}${NL}${NL}*Receber:* ${ent?'Entrega':'Retirada na loja'}, ${whenTxt()}${ent?NL+'*Quem recebe:* '+c.recebe+NL+'*Endereço da entrega:* '+end:''}${card}${NL}${NL}*Cliente:* ${c.nome}${ent?NL+'*CPF:* '+c.cpf+NL+'*Endereço do cliente:* '+c.cadrua+', '+c.cadbairro+', '+c.cadcidade:''}${NL}*Telefone:* ${c.tel}`+(p.pix?`${NL}${NL}(Segue o comprovante do Pix)`:'');
+ const msg=`*Pedido nº ${S.num} - ${CF.loja}*${NL}${NL}${items}${NL}${fr}${NL}*Total:* ${brl(grand())}${NL}*Pagamento:* ${p.txt}${NL}${NL}*Receber:* ${ent?'Entrega':'Retirada na loja'}, ${whenTxt()}${ent?NL+'*Quem recebe:* '+c.recebe+NL+'*Endereço da entrega:* '+end:''}${card}${NL}${NL}*Cliente:* ${c.nome}${NL}*CPF:* ${c.cpf}${NL}*Endereço do cliente:* ${c.cadrua}, ${c.cadbairro}, ${c.cadcidade}${NL}*Telefone:* ${c.tel}`+(p.pix?`${NL}${NL}(Vou anexar o comprovante do Pix nesta conversa para confirmar o pedido)`:'');
  return 'https://wa.me/'+onlyD(CF.whats)+'?text='+encodeURIComponent(msg);}
 function renderPay(){const T=grand(),s=sinalV(),p=payInfo(),c=S.cad,ent=c.tipo==='entrega';
  const opt=(k,t,d)=>`<button class='opt${S.pay===k?' on':''}' data-a='payopt' data-v='${k}'><b>${t}</b><span>${d}</span></button>`;
- let h=`<div class='note' style='margin-bottom:12px'>${ent?'Entrega':'Retirada na loja'}: ${whenTxt()}${ent?'':'. '+ex(CF.end)}</div>`+(ent&&c.cid==='outra'?`<div class='note' style='margin-bottom:12px'>O valor da entrega será combinado pelo WhatsApp (carro ou Uber Flash) e não está neste total.</div>`:'')+opt('pix','Pix','Pague o valor total agora pelo QR Code.');
- if(!ent)h+=opt('loja','Pagar na loja',`Reserve com um sinal de ${CF.sinal}% (${brl(s)}) por Pix e pague o restante (${brl(T-s)}) na retirada.`);
- h+=opt('cartao','Cartão','Você recebe o link de pagamento pelo WhatsApp.');
+ const par=Math.max(1,Math.min(CF.parcelasMax,Math.floor(T/CF.parcelaMin)));
+ const warn=`<div class='warn'><b>Importante:</b> seu pedido só é confirmado depois do pagamento. Sem o pagamento, o pedido não é confirmado e o horário é liberado.${p.pix?' <b>Depois de pagar, envie o comprovante pelo WhatsApp.</b>':''}</div>`;
+ let h=warn+`<div class='note' style='margin-bottom:12px'>${ent?'Entrega':'Retirada na loja'}: ${whenTxt()}${ent?'':'. '+ex(CF.end)}</div>`+(ent&&c.cid==='outra'?`<div class='note' style='margin-bottom:12px'>O valor da entrega será combinado pelo WhatsApp (carro ou Uber Flash) e não está neste total.</div>`:'')+opt('pix','Pix','Pague o valor total agora pelo QR Code e envie o comprovante pelo WhatsApp.');
+ if(!ent)h+=opt('loja','Pagar na loja',`Reserve com um sinal de ${CF.sinal}% (${brl(s)}) por Pix, envie o comprovante pelo WhatsApp e pague o restante (${brl(T-s)}) na retirada. O pedido só é confirmado depois do sinal.`);
+ h+=opt('cartao','Cartão de crédito',`Somente cartão de crédito, com parcela mínima de ${brl(CF.parcelaMin)}${par>1?` (neste pedido, até ${par}x)`:' (neste pedido, só à vista)'}. A loja envia o link de pagamento pelo WhatsApp.`);
  if(p.pix){h+=`<div class='pixbox'><div>${S.pay==='loja'?'Sinal para reservar seu pedido':'Valor a pagar agora'}</div><div class='big'>${brl(p.now)}</div>`;
   if(CFG.pixChave){const code=pixCode(p.now),u=qrUrl(code);h+=(u?`<img src='${u}' alt='QR Code Pix'>`:'')+`<textarea id='pixcode' readonly>${code}</textarea><button class='btn alt' data-a='copy'>Copiar código Pix</button>`;}
-  h+=`<div class='note'>Depois de pagar, toque em “Enviar pedido pelo WhatsApp” e mande o comprovante na conversa.</div></div>`;}
- else h+=`<div class='pixbox'><div class='note'>Ao enviar o pedido, a loja responde no WhatsApp com o link para você pagar no cartão.</div></div>`;
+  h+=`<div class='note'><b>Depois de pagar, envie o comprovante pelo WhatsApp.</b> Toque em “Enviar pedido pelo WhatsApp” e anexe o comprovante na conversa. Sem o comprovante, o pedido não é confirmado.</div></div>`;}
+ else h+=`<div class='pixbox'><div class='note'>Somente cartão de crédito, com parcela mínima de ${brl(CF.parcelaMin)}. Ao enviar o pedido, a loja responde no WhatsApp com o link de pagamento. O pedido só é confirmado depois que o pagamento for feito.</div></div>`;
  $('#paybody').innerHTML=h;
  $('#payfoot').innerHTML=(freteV()?`<div class='tot'><span>Entrega</span><span>${brl(freteV())}</span></div>`:'')+`<div class='tot'><span>Total do pedido</span><b>${brl(T)}</b></div><a class='btn' id='wa' data-a='sent' target='_blank' rel='noopener'>Enviar pedido pelo WhatsApp</a>`;
  $('#wa').href=waLink();}
@@ -416,7 +419,7 @@ function renderPay(){const T=grand(),s=sinalV(),p=payInfo(),c=S.cad,ent=c.tipo==
 function saveOrder(o){if(!CFG.sheet)return;try{fetch(CFG.sheet,{method:'POST',mode:'no-cors',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(Object.assign({token:CFG.token,quando:new Date().toISOString()},o))}).catch(()=>{});}catch(e){}}
 const itensTxt=()=>lines().map(({it,q})=>`${q}x ${it.nome} (${(C[it.secao]||{}).nome})`).join('; ');
 function saveRemote(p){const c=S.cad,ent=c.tipo==='entrega',rec=(c.recado||'').trim();
- saveOrder({pedido:S.num,origem:'casa',tipo:ent?'Entrega':'Retirada',nome:c.nome,cpf:ent?c.cpf:'',telefone:c.tel,endCliente:ent?`${c.cadrua}, ${c.cadbairro}, ${c.cadcidade}`:'',recebe:ent?c.recebe:'',endereco:ent?`${c.rua}, ${c.num}${c.compl?' - '+c.compl:''}, ${c.bairro}, ${c.cidade}`:'',dataHora:whenTxt(),chave:ent?slotKey():'',itens:itensTxt(),entrega:freteV(),total:grand(),pagamento:p.txt,recado:rec,assinatura:rec?(c.assin==='nome'?c.nome:'Anônimo'):'',consentimento:'Sim'});}
+ saveOrder({pedido:S.num,origem:'casa',tipo:ent?'Entrega':'Retirada',nome:c.nome,sid:S.sid,cpf:c.cpf,telefone:c.tel,endCliente:`${c.cadrua}, ${c.cadbairro}, ${c.cadcidade}`,recebe:ent?c.recebe:'',endereco:ent?`${c.rua}, ${c.num}${c.compl?' - '+c.compl:''}, ${c.bairro}, ${c.cidade}`:'',dataHora:whenTxt(),chave:ent?slotKey():'',itens:itensTxt(),entrega:freteV(),total:grand(),pagamento:p.txt,recado:rec,assinatura:rec?(c.assin==='nome'?c.nome:'Anônimo'):'',consentimento:'Sim'});}
 
 /* ---------- ações ---------- */
 document.addEventListener('input',e=>{const f=e.target.dataset&&e.target.dataset.f;if(!f)return;let v=e.target.type==='checkbox'?e.target.checked:e.target.value;if(f==='cpf')v=e.target.value=maskCpf(v);if(f==='tel')v=e.target.value=maskTel(v);S.cad[f]=v;const w=$('#f-'+f);w.classList.remove('bad');w.querySelector('.err').textContent='';if(e.target.tagName==='SELECT')renderCad();});
@@ -458,9 +461,9 @@ const A={
  cadnext(){if(!validCad())return;const go=()=>{S.num=pedNum();S.pay='pix';renderPay();show('pay');};
   if(S.cad.tipo!=='entrega'||!CFG.sheet)return go();
   toast('Conferindo o horário...');
-  getBusy().then(l=>{if(l&&l.includes(slotKey())){S.busy=l;S.busyOk=true;S.cad.hora=null;renderSched();const w=$('#f-hora');w.querySelector('.err').textContent='Esse horário de entrega acabou de ser reservado. Escolha outro.';w.scrollIntoView({block:'center'});}else go();});},
+  reservar().then(r=>{if(r&&r.ok===false){getBusy().then(l=>{if(l){S.busy=l;S.busyOk=true}S.cad.hora=null;renderSched();const w=$('#f-hora');w.querySelector('.err').textContent=r.motivo==='cheio'?'Muitas pessoas reservando agora. Tente de novo em instantes.':'Esse horário de entrega acabou de ser reservado. Escolha outro.';w.scrollIntoView({block:'center'});});}else go();});},
  backcad(){show('cad');},
- sent(){const n=count(),t=grand(),p=payInfo(),h=waLink();saveRemote(p);$('#dpix').innerHTML='';$('#onum').className='num code';$('#onum').textContent=S.num;$('#osum').textContent=`${plural(n)}, total de ${brl(t)}`;$('#dmsg').textContent='Mande o pedido na conversa do WhatsApp'+(p.pix?' e anexe o comprovante do Pix':'')+'. A loja confirma por lá.';const a=$('#wa2');a.href=h;a.textContent='Abrir o WhatsApp de novo';a.hidden=false;S.cart={};show('done');},
+ sent(){const n=count(),t=grand(),p=payInfo(),h=waLink();saveRemote(p);if(S.cad.tipo==='entrega')S.busy=[...(S.busy||[]),slotKey()];$('#dpix').innerHTML='';$('#onum').className='num code';$('#onum').textContent=S.num;$('#osum').textContent=`${plural(n)}, total de ${brl(t)}`;$('#dmsg').textContent='Mande o pedido na conversa do WhatsApp'+(p.pix?' e anexe o comprovante do Pix':'')+'. Seu pedido só é confirmado depois do pagamento'+(p.pix?' e do envio do comprovante':'')+'. Sem isso, ele não é confirmado.';const a=$('#wa2');a.href=h;a.textContent='Abrir o WhatsApp de novo';a.hidden=false;S.cart={};show('done');},
  dpix(){const T=S.lastTotal,code=pixCode(T),u=qrUrl(code);$('#dpix').innerHTML=`<div class='pixbox'><div>Valor a pagar agora</div><div class='big'>${brl(T)}</div>`+(u?`<img src='${u}' alt='QR Code Pix'>`:'')+`<textarea id='pixcode' readonly>${code}</textarea><button class='btn alt' data-a='copy'>Copiar código Pix</button><div class='note'>Depois de pagar, mostre o comprovante à nossa equipe.</div></div>`;},
  conf(){const v=$('#ccode').value.trim(),r=decode(v),o=$('#cres');
   if(!r){const n=/^([0-9]{1,4}|[0-9]{4}-[0-9]{6})$/.test(v);o.innerHTML=n?`<div class='note'>Este número é de um pedido feito de casa. Esses pedidos chegam no WhatsApp da loja e ficam na planilha (aba Pedidos, coluna Pedido). Esta tela confere só os códigos gerados no celular da loja.</div>`:`<div class='note'>Código não reconhecido. Confira se digitou tudo, inclusive o final depois do ponto.</div>`;return}

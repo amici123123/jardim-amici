@@ -68,7 +68,7 @@ const $=s=>document.querySelector(s);
 const ex=s=>String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
 const brl=n=>Number(n||0).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
 const H5='09:00-12:30, 13:30-18:00';
-const DEF={loja:'Jardim Amici',boasVindas:'Escolha seu buquê pela foto, direto na tela.',whats:'5551997463243',sinal:20,minMin:40,passo:30,end:'Rua Juvenal Machado, 148, Centro, Nova Santa Rita',
+const DEF={loja:'Jardim Amici',boasVindas:'Escolha seu buquê pela foto, direto na tela.',whats:'5551997463243',sinal:20,minMin:40,passo:30,diasMax:2,parcelaMin:50,parcelasMax:12,end:'Rua Juvenal Machado, 148, Centro, Nova Santa Rita',
  horario:'Atendemos de segunda a sexta, das 09:00 às 13:00 e das 13:30 às 18:30. Aos sábados, das 09:00 às 13:00 e das 13:30 às 17:00. Entregas aos sábados até as 16:00.',
  avisoPers:'Pedidos personalizados, fora do catálogo, precisam de 1 dia ou meio turno de antecedência, conforme a demanda: combine pelo WhatsApp.',
  avisoNota:'Imagens ilustrativas: cores, tamanho e embalagem podem variar. Quer ajustar o valor? Nossa equipe adapta a quantidade de flores para caber no que for melhor para você.',
@@ -76,7 +76,7 @@ const DEF={loja:'Jardim Amici',boasVindas:'Escolha seu buquê pela foto, direto 
  pausa:'false',pausaMsg:'Estamos sem receber pedidos pelo site no momento. Fale com a gente pelo WhatsApp.',
  horRet_1:H5,horRet_2:H5,horRet_3:H5,horRet_4:H5,horRet_5:H5,horRet_6:'09:00-12:30, 13:30-16:30',
  horEnt_1:H5,horEnt_2:H5,horEnt_3:H5,horEnt_4:H5,horEnt_5:H5,horEnt_6:'09:00-12:30, 13:30-16:00'};
-const CAMPOS=[['loja','Nome da loja','t'],['boasVindas','Frase da tela inicial','t'],['whats','WhatsApp da loja (só números, com 55 e DDD)','t'],['sinal','Sinal para pagar na loja (%)','t'],['minMin','Antecedência mínima do pedido (minutos)','t'],['passo','Intervalo entre os horários (minutos)','t'],['end','Endereço da loja (para retirada)','t'],['horario','Texto de horários mostrado ao cliente','a'],['avisoPers','Aviso de pedidos personalizados','a'],['avisoNota','Aviso sobre imagens e valores','a'],['avisoOutras','Aviso de entrega para outras cidades','a'],['pausa','Pausar pedidos pelo site','c'],['pausaMsg','Mensagem mostrada quando estiver pausado','a']];
+const CAMPOS=[['loja','Nome da loja','t'],['boasVindas','Frase da tela inicial','t'],['whats','WhatsApp da loja (só números, com 55 e DDD)','t'],['sinal','Sinal para pagar na loja (%)','t'],['minMin','Antecedência mínima do pedido (minutos)','t'],['passo','Intervalo entre os horários (minutos)','t'],['diasMax','Agendar com no máximo quantos dias à frente (mínimo 1)','t'],['parcelaMin','Cartão de crédito: valor mínimo da parcela (R$)','t'],['parcelasMax','Cartão de crédito: máximo de parcelas','t'],['end','Endereço da loja (para retirada)','t'],['horario','Texto de horários mostrado ao cliente','a'],['avisoPers','Aviso de pedidos personalizados','a'],['avisoNota','Aviso sobre imagens e valores','a'],['avisoOutras','Aviso de entrega para outras cidades','a'],['pausa','Pausar pedidos pelo site','c'],['pausaMsg','Mensagem mostrada quando estiver pausado','a']];
 const DIAS=[[1,'Segunda'],[2,'Terça'],[3,'Quarta'],[4,'Quinta'],[5,'Sexta'],[6,'Sábado']];
 let ST={senha:'',secoes:[],produtos:[],entrega:[],config:{},tab:'produtos',filtro:''},ED=null,mt=0;
 
