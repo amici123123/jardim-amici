@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Painel da equipe</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Dancing+Script:wght@700&family=Quicksand:wght@500;600;700&display=swap">
+<style>
+:root{--bg:#f1eeee;--surface:#fff;--ink:#35121d;--muted:#7b5f68;--wine:#7a1736;--on-wine:#fff;--rose:#f3d3db;--line:#e2d7da;--ok:#2f6b4a}
+@media (prefers-color-scheme:dark){:root{--bg:#1b0e13;--surface:#2a171e;--ink:#f6e9ec;--muted:#bfa4ad;--wine:#e27693;--on-wine:#2a0d16;--rose:#4a2230;--line:#43292f;--ok:#7cc79b}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:500 16px/1.4 Quicksand,system-ui,sans-serif}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none}
+.script{font-family:"Dancing Script",cursive;font-weight:700;color:var(--wine);font-size:1.8rem}
+header{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center;justify-content:space-between;padding:12px 18px;background:var(--surface);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:2}
+nav{display:flex;gap:6px;flex-wrap:wrap}
+nav button{padding:10px 16px;border-radius:999px;font-weight:700}
+nav button.on{background:var(--wine);color:var(--on-wine)}
+main{max-width:920px;margin:0 auto;padding:16px 16px 80px}
+#msg{position:sticky;top:58px;z-index:3;max-width:920px;margin:0 auto;padding:0 16px}
+#msg div{margin-top:10px;padding:10px 16px;border-radius:12px;background:var(--ok);color:#fff;font-weight:700}
+#msg div.bad{background:#b3261e}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:46px;padding:0 22px;border-radius:999px;background:var(--wine);color:var(--on-wine);font-weight:700}
+.btn.alt{background:transparent;color:var(--wine);box-shadow:inset 0 0 0 2px var(--wine)}
+.btn.sm{min-height:38px;padding:0 14px;font-size:.9rem}
+.btn.del{color:#b3261e;box-shadow:inset 0 0 0 2px #b3261e}
+.bar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:6px 0 14px}
+.bar select{flex:1;min-width:180px}
+input,select,textarea{width:100%;min-height:46px;padding:8px 12px;border-radius:12px;border:0;background:var(--surface);box-shadow:inset 0 0 0 1.5px var(--line)}
+textarea{min-height:84px;resize:vertical}
+input[type=checkbox]{width:22px;height:22px;min-height:0;accent-color:var(--wine)}
+label{display:flex;flex-direction:column;gap:5px;font-weight:700;margin-bottom:12px}
+label.chk{flex-direction:row;align-items:center;gap:10px}
+.hint{color:var(--muted);margin:0 0 12px}
+.item{display:flex;align-items:center;gap:12px;background:var(--surface);border-radius:16px;padding:10px 12px;margin-bottom:8px;box-shadow:0 0 0 1px var(--line)}
+.item.off{opacity:.55}
+.th{width:56px;height:70px;border-radius:10px;overflow:hidden;flex:none;background:var(--rose);display:grid;place-items:center;color:var(--wine);font-weight:700}
+.th img{width:100%;height:100%;object-fit:cover}
+.item .tx{flex:1;min-width:0}
+.item .tx b{display:block}
+.item .tx span{color:var(--muted);font-size:.9rem}
+.sw{flex-direction:row;align-items:center;gap:6px;margin:0;font-weight:600;font-size:.85rem}
+.erow{display:grid;grid-template-columns:1.2fr 1.4fr .7fr .7fr auto auto auto;gap:8px;align-items:center;background:var(--surface);padding:10px;border-radius:14px;margin-bottom:8px;box-shadow:0 0 0 1px var(--line)}
+.erow label{flex-direction:row;gap:6px;margin:0;font-size:.85rem;white-space:nowrap}
+.grid2{display:grid;grid-template-columns:90px 1fr 1fr;gap:8px;align-items:center;margin-bottom:8px}
+#modal{position:fixed;inset:0;z-index:10;background:rgba(40,8,22,.6);display:flex;align-items:flex-start;justify-content:center;overflow-y:auto;padding:20px 12px}
+#modal[hidden]{display:none}
+.sheet{width:min(560px,100%);background:var(--surface);border-radius:22px;padding:20px}
+.sheet h3{margin:0 0 14px}
+.row{display:flex;gap:10px;margin-top:8px}.row .btn{flex:1}
+.fb{margin-bottom:14px}.fb .lab{font-weight:700;margin-bottom:6px}
+.prev{width:90px;height:112px;border-radius:12px;overflow:hidden;background:var(--rose);display:grid;place-items:center;margin-bottom:8px;color:var(--wine);font-weight:700;text-align:center;font-size:.75rem}
+.prev img{width:100%;height:100%;object-fit:cover}
+.login{max-width:380px;margin:12vh auto;padding:24px;background:var(--surface);border-radius:22px}
+.login h1{margin:0 0 6px}
+@media (max-width:700px){.erow{grid-template-columns:1fr 1fr}.item{flex-wrap:wrap}}
+</style>
+</head>
+<body>
+<div id="msg"></div>
+<div id="app"></div>
+<div id="modal" hidden></div>
+<script>
+const SHEET='https://script.google.com/macros/s/AKfycbxgqomBuBh9MwgqRcst99rcyIfQyqzuWQdOldJQzHTcE3FttnVAjRQlIQqC4rjiv44H/exec';
+const $=s=>document.querySelector(s);
+const ex=s=>String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+const brl=n=>Number(n||0).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
+const H5='09:00-12:30, 13:30-18:00';
+const DEF={loja:'Jardim Amici',boasVindas:'Escolha seu buquê pela foto, direto na tela.',whats:'5551997463243',sinal:20,minMin:40,passo:30,end:'Rua Juvenal Machado, 148, Centro, Nova Santa Rita',
+ horario:'Atendemos de segunda a sexta, das 09:00 às 13:00 e das 13:30 às 18:30. Aos sábados, das 09:00 às 13:00 e das 13:30 às 17:00. Entregas aos sábados até as 16:00.',
+ avisoPers:'Pedidos personalizados, fora do catálogo, precisam de 1 dia ou meio turno de antecedência, conforme a demanda: combine pelo WhatsApp.',
+ avisoNota:'Imagens ilustrativas: cores, tamanho e embalagem podem variar. Quer ajustar o valor? Nossa equipe adapta a quantidade de flores para caber no que for melhor para você.',
+ avisoOutras:'Para outras cidades, o valor da entrega é combinado pelo WhatsApp. Ele é mais elevado, porque a entrega precisa ser feita de carro por causa da distância. Se preferir, você pode pedir um Uber Flash de carro.',
+ pausa:'false',pausaMsg:'Estamos sem receber pedidos pelo site no momento. Fale com a gente pelo WhatsApp.',
+ horRet_1:H5,horRet_2:H5,horRet_3:H5,horRet_4:H5,horRet_5:H5,horRet_6:'09:00-12:30, 13:30-16:30',
+ horEnt_1:H5,horEnt_2:H5,horEnt_3:H5,horEnt_4:H5,horEnt_5:H5,horEnt_6:'09:00-12:30, 13:30-16:00'};
+const CAMPOS=[['loja','Nome da loja','t'],['boasVindas','Frase da tela inicial','t'],['whats','WhatsApp da loja (só números, com 55 e DDD)','t'],['sinal','Sinal para pagar na loja (%)','t'],['minMin','Antecedência mínima do pedido (minutos)','t'],['passo','Intervalo entre os horários (minutos)','t'],['end','Endereço da loja (para retirada)','t'],['horario','Texto de horários mostrado ao cliente','a'],['avisoPers','Aviso de pedidos personalizados','a'],['avisoNota','Aviso sobre imagens e valores','a'],['avisoOutras','Aviso de entrega para outras cidades','a'],['pausa','Pausar pedidos pelo site','c'],['pausaMsg','Mensagem mostrada quando estiver pausado','a']];
+const DIAS=[[1,'Segunda'],[2,'Terça'],[3,'Quarta'],[4,'Quinta'],[5,'Sexta'],[6,'Sábado']];
+let ST={senha:'',secoes:[],produtos:[],entrega:[],config:{},tab:'produtos',filtro:''},ED=null,mt=0;
+
+function msg(t,bad){const e=$('#msg');e.innerHTML=t?`<div class="${bad?'bad':''}">${ex(t)}</div>`:'';clearTimeout(mt);if(t&&!bad&&!/\.\.\.$/.test(t))mt=setTimeout(()=>e.innerHTML='',3500);}
+async function api(b){const r=await fetch(SHEET,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(Object.assign({acao:'admin',senha:ST.senha},b))});return r.json();}
+function carregar(r){ST.secoes=r.secoes||[];ST.produtos=r.produtos||[];ST.entrega=r.entrega||[];ST.config={};(r.config||[]).forEach(x=>{ST.config[x.chave]=x.valor});}
+async function salvar(tab,linhas){msg('Salvando...');let r;try{r=await api({op:'salvar',tab,linhas})}catch(e){msg('Sem conexão com o servidor. Nada foi salvo.',true);return false}
+ if(!r.ok){msg('Não foi possível salvar ('+(r.erro||'erro')+'). Nada foi alterado.',true);return false}carregar(r);msg('Salvo! O site já mostra a alteração em até 2 minutos.');return true;}
+
+function loginView(){$('#app').innerHTML=`<div class="login"><h1 class="script">Painel da equipe</h1><p class="hint">Área restrita. Digite a senha da equipe.</p><label>Senha<input id="senha" type="password" autocomplete="current-password"></label><button class="btn" style="width:100%" data-a="entrar">Entrar</button></div>`;setTimeout(()=>$('#senha')&&$('#senha').focus(),50);}
+async function entrar(){ST.senha=$('#senha').value;msg('Entrando...');let r;try{r=await api({op:'ler'})}catch(e){return msg('Não consegui falar com o servidor. Confira a internet e o endereço do script.',true)}
+ if(r.erro==='senha')return msg('Senha incorreta.',true);if(r.erro==='bloqueado')return msg('Muitas tentativas erradas. Tente de novo em 15 minutos.',true);if(r.erro==='configurar')return msg('A senha do painel ainda não foi definida no script do Google.',true);if(!r.ok)return msg('Erro inesperado.',true);
+ carregar(r);msg('');render();}
+
+const secNome=id=>(ST.secoes.find(s=>s.id===id)||{nome:'(sem seção)'}).nome;
+const thumb=(f,n)=>/^https?:/.test(f||'')?`<img src="${ex(f)}" alt="">`:(f?'foto original':ex(String(n||'+').charAt(0)));
+function render(){
+ const t=ST.tab,tabs=[['produtos','Produtos'],['secoes','Seções'],['entrega','Entrega'],['ajustes','Ajustes']];
+ $('#app').innerHTML=`<header><span class="script">Painel da equipe</span><nav>${tabs.map(([k,l])=>`<button class="${t===k?'on':''}" data-a="tab" data-v="${k}">${l}</button>`).join('')}<button data-a="sair">Sair</button></nav></header><main>${t==='produtos'?viewP():t==='secoes'?viewS():t==='entrega'?viewE():viewA()}</main>`;
+}
+/* ----- produtos ----- */
+function viewP(){const l=ST.produtos.filter(p=>!ST.filtro||p.secao===ST.filtro);
+ return `<div class="bar"><select data-chg="filtro"><option value="">Todas as seções</option>${ST.secoes.map(s=>`<option value="${ex(s.id)}"${ST.filtro===s.id?' selected':''}>${ex(s.nome)}</option>`).join('')}</select><button class="btn" data-a="novoP">Novo produto</button></div><p class="hint">${l.length} produtos. Use o botão "Ativo" para tirar um item do site sem apagar.</p>`+l.map(p=>`<div class="item${p.ativo?'':' off'}"><div class="th">${thumb(p.foto,p.nome)}</div><div class="tx"><b>${ex(p.nome)}</b><span>${ex(secNome(p.secao))}, ${brl(p.preco)}</span></div><label class="sw"><input type="checkbox" data-chg="ativoP" data-v="${ex(p.id)}"${p.ativo?' checked':''}>${p.ativo?'Ativo':'Desativado'}</label><button class="btn alt sm" data-a="editP" data-v="${ex(p.id)}">Editar</button></div>`).join('');}
+const fotoBox=(k,l,v)=>`<div class="fb"><div class="lab">${l}</div><div class="prev" id="pv-${k}">${thumb(v,'')||'sem foto'}</div><input type="file" accept="image/*" data-file="${k}"><button class="btn alt sm" style="margin-top:8px" data-a="semfoto" data-v="${k}">Remover foto</button></div>`;
+function modal(h){const m=$('#modal');m.innerHTML=`<div class="sheet">${h}</div>`;m.hidden=false;}
+function fechar(){$('#modal').hidden=true;ED=null;}
+function modalP(){const o=ED.o;modal(`<h3>${ED.novo?'Novo produto':'Editar produto'}</h3><label>Nome<input id="e-nome" value="${ex(o.nome)}"></label><label>Descrição (opcional)<textarea id="e-desc">${ex(o.descricao)}</textarea></label><label>Preço (R$)<input id="e-preco" inputmode="decimal" value="${o.preco||''}"></label><label>Seção<select id="e-secao">${ST.secoes.filter(s=>s.tipo!=='whatsapp').map(s=>`<option value="${ex(s.id)}"${o.secao===s.id?' selected':''}>${ex(s.nome)}</option>`).join('')}</select></label>${fotoBox('foto','Foto principal',o.foto)}${fotoBox('foto2','Segunda foto (opcional)',o.foto2)}<label class="chk"><input type="checkbox" id="e-ativo"${o.ativo?' checked':''}> Ativo (aparece no site)</label><div class="row"><button class="btn alt" data-a="fechar">Cancelar</button><button class="btn" data-a="salvarP">Salvar</button></div>${ED.novo?'':'<div class="row"><button class="btn alt del" data-a="excluirP">Excluir produto</button></div>'}`);}
+async function subir(k,f){if(!f)return;msg('Enviando foto...');try{const dados=await redim(f);const r=await api({op:'foto',dados});if(!r.ok)throw 0;ED.o[k]=r.url;$('#pv-'+k).innerHTML=thumb(r.url,'');msg('Foto enviada. Clique em Salvar para concluir.')}catch(e){msg('Não foi possível enviar a foto. Tente uma imagem menor.',true)}}
+function redim(f){return new Promise((ok,no)=>{const u=URL.createObjectURL(f),i=new Image();i.onload=()=>{const s=Math.min(1,900/Math.max(i.width,i.height)),c=document.createElement('canvas');c.width=Math.round(i.width*s);c.height=Math.round(i.height*s);c.getContext('2d').drawImage(i,0,0,c.width,c.height);URL.revokeObjectURL(u);ok(c.toDataURL('image/jpeg',.82).split(',')[1])};i.onerror=no;i.src=u})}
+/* ----- seções ----- */
+function viewS(){return `<div class="bar"><button class="btn" data-a="novaS">Nova seção</button></div><p class="hint">A ordem daqui é a ordem no site. Seções do tipo "Só pelo WhatsApp" não têm produtos: mostram um texto e um botão para falar com a loja.</p>`+ST.secoes.map((s,i)=>`<div class="item${s.ativo?'':' off'}"><div class="th">${thumb(s.foto,s.nome)}</div><div class="tx"><b>${ex(s.nome)}</b><span>${s.tipo==='whatsapp'?'Só pelo WhatsApp':ST.produtos.filter(p=>p.secao===s.id).length+' produtos'}${s.soCarro?', entrega só de carro':''}</span></div><button class="btn alt sm" data-a="subS" data-v="${i}" aria-label="Subir">↑</button><button class="btn alt sm" data-a="desS" data-v="${i}" aria-label="Descer">↓</button><label class="sw"><input type="checkbox" data-chg="ativoS" data-v="${i}"${s.ativo?' checked':''}>${s.ativo?'Ativa':'Desativada'}</label><button class="btn alt sm" data-a="editS" data-v="${i}">Editar</button></div>`).join('');}
+function modalS(){const o=ED.o;modal(`<h3>${ED.novo?'Nova seção':'Editar seção'}</h3><label>Nome<input id="e-nome" value="${ex(o.nome)}"></label><label>Tipo<select id="e-tipo"><option value="produtos"${o.tipo!=='whatsapp'?' selected':''}>Com produtos</option><option value="whatsapp"${o.tipo==='whatsapp'?' selected':''}>Só pelo WhatsApp</option></select></label><label>Texto de apresentação (opcional)<textarea id="e-desc">${ex(o.descricao)}</textarea></label>${fotoBox('foto','Foto da seção',o.foto)}<label class="chk"><input type="checkbox" id="e-carro"${o.soCarro?' checked':''}> Os itens desta seção só podem ser entregues de carro</label><label class="chk"><input type="checkbox" id="e-ativo"${o.ativo?' checked':''}> Ativa (aparece no site)</label><div class="row"><button class="btn alt" data-a="fechar">Cancelar</button><button class="btn" data-a="salvarS">Salvar</button></div>${ED.novo?'':'<div class="row"><button class="btn alt del" data-a="excluirS">Excluir seção</button></div>'}`);}
+/* ----- entrega ----- */
+function viewE(){return `<p class="hint">Valores fixos por cidade e bairro. Marque "a partir de" quando o valor pode ter acréscimo conforme a região do bairro. Para cidades que não estão na lista, o site avisa que o valor é combinado pelo WhatsApp.</p><div id="tb">${ST.entrega.map(rowE).join('')}</div><div class="bar"><button class="btn alt" data-a="addE">Adicionar bairro</button><button class="btn" data-a="salvarE">Salvar taxas</button></div>`;}
+const rowE=(r,i)=>`<div class="erow" data-i="${i}"><input class="c" value="${ex(r.cidade)}" placeholder="Cidade"><input class="b" value="${ex(r.bairro)}" placeholder="Bairro"><input class="m" inputmode="decimal" value="${r.moto}" placeholder="Moto"><input class="k" inputmode="decimal" value="${r.carro}" placeholder="Carro"><label><input type="checkbox" class="a"${r.aberto?' checked':''}> a partir de</label><label><input type="checkbox" class="v"${r.ativo?' checked':''}> ativo</label><button class="btn alt sm del" data-a="rmE" data-v="${i}">Remover</button></div>`;
+const num=v=>parseFloat(String(v).replace(',','.'))||0;
+const lerE=()=>[...document.querySelectorAll('.erow')].map(e=>({cidade:e.querySelector('.c').value.trim(),bairro:e.querySelector('.b').value.trim(),moto:num(e.querySelector('.m').value),carro:num(e.querySelector('.k').value),aberto:e.querySelector('.a').checked,ativo:e.querySelector('.v').checked}));
+/* ----- ajustes ----- */
+const cv=k=>ST.config[k]!==undefined&&ST.config[k]!==''?ST.config[k]:DEF[k];
+function viewA(){return `<p class="hint">Textos, horários e regras do site. Os horários seguem o formato "primeiro-último", em intervalos fixos. Exemplo: 09:00-12:30, 13:30-18:00 significa que o primeiro horário do turno é 09:00 e o último é 12:30 (e depois 13:30 até 18:00). Deixe em branco para não atender naquele dia.</p>`
+ +CAMPOS.map(([k,l,t])=>t==='c'?`<label class="chk"><input type="checkbox" id="a-${k}"${(cv(k)===true||/^(true|sim)$/i.test(String(cv(k))))?' checked':''}> ${l}</label>`:t==='a'?`<label>${l}<textarea id="a-${k}">${ex(cv(k))}</textarea></label>`:`<label>${l}<input id="a-${k}" value="${ex(cv(k))}"></label>`).join('')
+ +`<h3>Horários</h3><div class="grid2"><b></b><b>Retirada na loja</b><b>Entrega</b></div>`+DIAS.map(([d,n])=>`<div class="grid2"><b>${n}</b><input id="a-horRet_${d}" value="${ex(cv('horRet_'+d))}"><input id="a-horEnt_${d}" value="${ex(cv('horEnt_'+d))}"></div>`).join('')+`<p class="hint">Domingo: sem atendimento.</p><div class="bar"><button class="btn" data-a="salvarA">Salvar ajustes</button></div>`;}
+
+/* ----- ações ----- */
+const A={
+ entrar,
+ sair(){ST.senha='';loginView();msg('');},
+ tab(v){ST.tab=v;render();},
+ novoP(){ED={novo:true,o:{sku:0,id:'p'+Date.now().toString(36),secao:ST.filtro||(ST.secoes.find(s=>s.tipo!=='whatsapp')||{}).id||'',nome:'',descricao:'',preco:'',foto:'',foto2:'',ativo:true}};modalP();},
+ editP(v){const p=ST.produtos.find(x=>x.id===v);ED={novo:false,o:Object.assign({},p)};modalP();},
+ semfoto(v){ED.o[v]='';$('#pv-'+v).innerHTML='sem foto';},
+ fechar,
+ async salvarP(){const o=ED.o;o.nome=$('#e-nome').value.trim();o.descricao=$('#e-desc').value.trim();o.preco=num($('#e-preco').value);o.secao=$('#e-secao').value;o.ativo=$('#e-ativo').checked;
+  if(!o.nome)return msg('Digite o nome do produto.',true);if(!(o.preco>0))return msg('Digite um preço maior que zero.',true);if(!o.secao)return msg('Crie uma seção com produtos primeiro.',true);
+  const l=ED.novo?[...ST.produtos,o]:ST.produtos.map(p=>p.id===o.id?o:p);if(await salvar('Produtos',l)){fechar();render();}},
+ async excluirP(){if(!confirm('Excluir este produto de vez? Para apenas esconder do site, use "Ativo".'))return;if(await salvar('Produtos',ST.produtos.filter(p=>p.id!==ED.o.id))){fechar();render();}},
+ novaS(){ED={novo:true,o:{id:'s'+Date.now().toString(36),nome:'',tipo:'produtos',descricao:'',foto:'',soCarro:false,ativo:true}};modalS();},
+ editS(v){ED={novo:false,idx:+v,o:Object.assign({},ST.secoes[+v])};modalS();},
+ async salvarS(){const o=ED.o;o.nome=$('#e-nome').value.trim();o.tipo=$('#e-tipo').value;o.descricao=$('#e-desc').value.trim();o.soCarro=$('#e-carro').checked;o.ativo=$('#e-ativo').checked;
+  if(!o.nome)return msg('Digite o nome da seção.',true);
+  const l=ED.novo?[...ST.secoes,o]:ST.secoes.map(s=>s.id===o.id?o:s);if(await salvar('Secoes',l)){fechar();render();}},
+ async excluirS(){const o=ED.o;if(ST.produtos.some(p=>p.secao===o.id))return msg('Esta seção ainda tem produtos. Mova ou exclua os produtos antes, ou apenas desative a seção.',true);
+  if(ST.secoes.length<2)return msg('É preciso manter pelo menos uma seção.',true);if(!confirm('Excluir esta seção?'))return;if(await salvar('Secoes',ST.secoes.filter(s=>s.id!==o.id))){fechar();render();}},
+ async subS(v){const i=+v;if(i<1)return;const l=[...ST.secoes];[l[i-1],l[i]]=[l[i],l[i-1]];if(await salvar('Secoes',l))render();},
+ async desS(v){const i=+v;if(i>=ST.secoes.length-1)return;const l=[...ST.secoes];[l[i+1],l[i]]=[l[i],l[i+1]];if(await salvar('Secoes',l))render();},
+ addE(){const l=lerE();l.push({cidade:l.length?l[l.length-1].cidade:'Nova Santa Rita',bairro:'',moto:0,carro:0,aberto:false,ativo:true});ST.entrega=l;render();},
+ rmE(v){const l=lerE();l.splice(+v,1);ST.entrega=l;render();},
+ async salvarE(){const l=lerE().filter(r=>r.cidade&&r.bairro);if(await salvar('Entrega',l))render();},
+ async salvarA(){const rows=[];[...CAMPOS.map(c=>c[0]),...DIAS.flatMap(([d])=>['horRet_'+d,'horEnt_'+d])].forEach(k=>{const e=$('#a-'+k);if(!e)return;rows.push({chave:k,valor:e.type==='checkbox'?(e.checked?'true':'false'):e.value.trim()})});
+  if(await salvar('Config',rows))render();}
+};
+document.addEventListener('click',e=>{const t=e.target.closest('[data-a]');if(t&&A[t.dataset.a])A[t.dataset.a](t.dataset.v);if(e.target.id==='modal')fechar();});
+document.addEventListener('change',async e=>{const t=e.target;
+ if(t.dataset.file){subir(t.dataset.file,t.files[0]);return}
+ if(t.dataset.chg==='filtro'){ST.filtro=t.value;render();}
+ if(t.dataset.chg==='ativoP'){const p=ST.produtos.find(x=>x.id===t.dataset.v);p.ativo=t.checked;if(await salvar('Produtos',ST.produtos))render();else{p.ativo=!t.checked;render();}}
+ if(t.dataset.chg==='ativoS'){const s=ST.secoes[+t.dataset.v];s.ativo=t.checked;if(await salvar('Secoes',ST.secoes))render();else{s.ativo=!t.checked;render();}}
+});
+document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='senha')entrar();});
+loginView();
+</script>
+</body>
+</html>
